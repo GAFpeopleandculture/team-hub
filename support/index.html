@@ -5,7 +5,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="#a4262c">
-  <title>Employee Portal</title>
+  <title>Employee Support | Georgia Foods</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&amp;display=swap" rel="stylesheet">
@@ -134,22 +134,7 @@
 </head>
 <body data-portal-title="Employee Support | Georgia Foods">
 
-
-  <div id="login-screen">
-    <section class="login-card" aria-labelledby="login-heading">
-      <h1 id="login-heading">Employee Portal</h1>
-      <p>Enter your store passcode to continue.</p>
-      <form id="passcode-form">
-        <label for="store-passcode">Store passcode</label>
-        <input id="store-passcode" name="passcode" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" required aria-describedby="login-status login-help">
-        <button id="unlock-button" type="submit">Open portal</button>
-        <p id="login-status" role="status" aria-live="polite"></p>
-      </form>
-      <p class="login-help" id="login-help">Ask your General Manager if you need your store’s passcode. This browser will remember your access unless its saved data is cleared or the passcode is retired.</p>
-      <noscript><p>JavaScript is required to open this portal. Enable it in your browser, then reload this page.</p></noscript>
-    </section>
-  </div>
-  <div id="app-content" style="display: none;" aria-hidden="true">
+ <div id="app-content">
   <a class="skip" href="#main">Skip to main content</a>
   <header><nav class="wrap site-nav" aria-label="Site"><a href="https://gaf-boj.com/">← Bo-nnection</a></nav><div class="wrap brandbar people-brandbar"><div><span class="company-name">Georgia Foods &amp; A&amp;D of Greensborough</span><h1>Employee Support</h1></div></div></header>
   <main class="wrap ticket-wrap" id="main"><div role="note" style="grid-column:1 / -1;border-left:5px solid #a4262c;padding:1rem;background:#fff3cb;color:#292929;"><strong>Workplace injury?</strong> Tell your GM or another available store manager immediately. Do not wait for a Support Ticket response.</div>
@@ -163,93 +148,8 @@
       <p id="form-error" role="alert"></p><button class="ticket-button" type="submit">Review request</button>
     </form>
     <section class="ticket-step" id="review-panel" hidden><h2>Review your request</h2><p>Check your answers, then send them to People &amp; Culture.</p><div id="review-content"></div><p><button class="ticket-button secondary-button" id="edit-request" type="button">Edit request</button><button class="ticket-button" id="send-submission" type="button">Send request</button></p><p id="send-status" role="status" aria-live="polite"></p></section>
-  </main><footer><div class="wrap footer-inner"><strong>Georgia Foods | A&amp;D of Greensborough</strong><button type="button" data-lock-device>Lock this device</button></div></footer>
+  </main><footer><div class="wrap footer-inner"><strong>Georgia Foods | A&amp;D of Greensborough</strong>
   </div>
-<script>
-
-(() => {
-  "use strict";
-  // Shared portal passcode hash. Update this array on BOTH HTML pages.
-  // Passcodes are case-sensitive; surrounding whitespace is ignored.
-  const VALID_HASHES = [
-    "955e49a21b4414aee3654247bb4e726317ecd8b37434e04504c21490148d807f"
-  ];
-  const allowed = new Set(VALID_HASHES.filter(value => /^[a-f0-9]{64}$/i.test(value)).map(value => value.toLowerCase()));
-  const STORAGE_KEY = "gaf_bonnection_store_hash_v1";
-  const REAL_TITLE = document.body.dataset.portalTitle;
-  const screen = document.getElementById("login-screen");
-  const app = document.getElementById("app-content");
-  const form = document.getElementById("passcode-form");
-  const input = document.getElementById("store-passcode");
-  const status = document.getElementById("login-status");
-  const button = document.getElementById("unlock-button");
-  let busy = false;
-  let sessionHash = null;
-  function readSaved() { try { return localStorage.getItem(STORAGE_KEY); } catch { return null; } }
-  function clearSaved() { try { localStorage.removeItem(STORAGE_KEY); } catch {} }
-  function unlock(hash) {
-    sessionHash = hash;
-    screen.hidden = true;
-    app.style.display = "block";
-    app.removeAttribute("aria-hidden");
-    document.title = REAL_TITLE;
-    input.value = "";
-    const heading = app.querySelector("h1");
-    if (heading) { heading.setAttribute("tabindex", "-1"); heading.focus({ preventScroll: true }); }
-  }
-  function lock() {
-    sessionHash = null;
-    clearSaved();
-    app.style.display = "none";
-    app.setAttribute("aria-hidden", "true");
-    screen.hidden = false;
-    document.title = "Employee Portal";
-    input.value = "";
-    status.textContent = "";
-    input.focus({ preventScroll: true });
-  }
-  const saved = readSaved();
-  if (saved && allowed.has(saved)) unlock(saved);
-  else if (saved) clearSaved();
-  form.addEventListener("submit", async event => {
-    event.preventDefault();
-    if (busy) return;
-    status.textContent = "";
-    const passcode = input.value.trim();
-    if (!passcode) { status.textContent = "Enter your store passcode."; input.focus(); return; }
-    if (!allowed.size) { status.textContent = "Store passcodes have not been set up yet. Please check with your manager."; return; }
-    if (!globalThis.crypto?.subtle || !globalThis.TextEncoder) {
-      status.textContent = "Open this portal over HTTPS in an up-to-date browser, then try again.";
-      return;
-    }
-    busy = true; button.disabled = true; button.textContent = "Checking…";
-    try {
-      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(passcode));
-      const hash = Array.from(new Uint8Array(digest), byte => byte.toString(16).padStart(2, "0")).join("");
-      if (!allowed.has(hash)) {
-        status.textContent = "That passcode wasn’t recognized. Try again or ask your General Manager.";
-        input.value = ""; input.focus();
-        return;
-      }
-      try { localStorage.setItem(STORAGE_KEY, hash); } catch { /* Access still works if storage is unavailable. */ }
-      unlock(hash);
-    } catch {
-      status.textContent = "We couldn’t check that passcode. Please try again.";
-    } finally {
-      busy = false; button.disabled = false; button.textContent = "Open portal";
-    }
-  });
-  document.querySelectorAll("[data-lock-device]").forEach(control => control.addEventListener("click", lock));
-  window.addEventListener("storage", event => {
-    if (event.key === STORAGE_KEY || event.key === null) {
-      const hash = readSaved();
-      if (hash && allowed.has(hash)) unlock(hash);
-      else if (sessionHash) lock();
-    }
-  });
-})();
-
-</script>
 <script>
 
 (() => {
